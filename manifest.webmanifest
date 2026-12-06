@@ -1,0 +1,13 @@
+{
+  "name": "SmartF V4 QR TEST",
+  "short_name": "SF V4 TEST",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eaf1f8",
+  "theme_color": "#10243b",
+  "icons": [
+    {"src":"./smartf-test-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./smartf-test-512-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
