@@ -51,6 +51,21 @@ function handoff(ids, testEndpoint) {
   return target.href;
 }
 
+function scanRegion(width, height, centered) {
+  const cropWidth = centered ? Math.round(width * 0.6) : width;
+  const cropHeight = centered ? Math.round(height * 0.6) : height;
+  const limit = centered ? 1152 : 800;
+  const scale = Math.min(1, limit / Math.max(cropWidth, cropHeight));
+  return {
+    x: Math.floor((width - cropWidth) / 2),
+    y: Math.floor((height - cropHeight) / 2),
+    cropWidth,
+    cropHeight,
+    width: Math.max(1, Math.round(cropWidth * scale)),
+    height: Math.max(1, Math.round(cropHeight * scale)),
+  };
+}
+
 function setup() {
   const byId = id => document.getElementById(id);
   const video = byId('video');
@@ -62,6 +77,7 @@ function setup() {
   let timer = 0;
   let opening = false;
   let previousPayload = '';
+  let tryCenter = false;
   let audio = null;
   let testEndpoint = '';
   const status = value => { byId('status').textContent = value; };
@@ -107,6 +123,7 @@ function setup() {
     stream = null;
     opening = false;
     previousPayload = '';
+    tryCenter = false;
     video.srcObject = null;
     video.hidden = true;
     byId('camera').disabled = !testEndpoint;
@@ -116,12 +133,15 @@ function setup() {
   function scan(epoch) {
     if (epoch !== generation || !stream) return;
     if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-      const scale = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
-      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      // Alternate the full view with a higher-detail crop for small printed QR codes.
+      const region = scanRegion(video.videoWidth, video.videoHeight, tryCenter);
+      if (canvas.width !== region.width) canvas.width = region.width;
+      if (canvas.height !== region.height) canvas.height = region.height;
+      context.drawImage(video, region.x, region.y, region.cropWidth, region.cropHeight,
+        0, 0, region.width, region.height);
+      const pixels = context.getImageData(0, 0, region.width, region.height);
       const raw = window.jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' })?.data;
+      tryCenter = !tryCenter && !raw;
       if (raw && raw !== previousPayload) {
         const id = readDetail(raw, testEndpoint);
         if (!id) status('TEST用の作業指示書QRを読み取ってください。');
@@ -209,7 +229,7 @@ function setup() {
       if (epoch !== generation) return;
       byId('camera').disabled = false;
       byId('camera').textContent = 'カメラ停止';
-      status('作業指示書のQRをかざしてください。');
+      status('作業指示書のQRを映像の中央に合わせてください。');
       scan(epoch);
     } catch {
       if (epoch !== generation) return;
@@ -236,4 +256,4 @@ function setup() {
 }
 
 if (typeof document !== 'undefined') setup();
-if (typeof module !== 'undefined') module.exports = { validateEndpoint, readDetail, handoff };
+if (typeof module !== 'undefined') module.exports = { validateEndpoint, readDetail, handoff, scanRegion };
