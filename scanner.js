@@ -222,10 +222,6 @@ function setup() {
 
   byId('clear').onclick = () => { ids.clear(); render(); status('読み取った明細をクリアしました。'); };
   byId('transfer').onclick = () => {
-    if (ids.size > 1) {
-      status('複数明細の引き渡しはSmartF側への接続後に使えます。試作では1件を選んで照合できます。');
-      return;
-    }
     const destination = handoff([...ids], testEndpoint);
     stop();
     window.location.assign(destination);
