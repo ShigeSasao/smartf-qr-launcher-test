@@ -75,6 +75,7 @@ function setup() {
   let stream = null;
   let generation = 0;
   let timer = 0;
+  let feedbackTimer = 0;
   let opening = false;
   let previousPayload = '';
   let tryCenter = false;
@@ -83,7 +84,10 @@ function setup() {
   const status = value => { byId('status').textContent = value; };
 
   function render() {
-    byId('count').textContent = '読取済み ' + ids.size + '件';
+    const count = byId('count');
+    count.textContent = (ids.size ? '✓ ' : '') + '読取済み ' + ids.size + '件';
+    count.classList.toggle('has-reads', ids.size > 0);
+    if (!ids.size) clearFeedback();
     byId('transfer').disabled = byId('clear').disabled = ids.size === 0;
     byId('rows').replaceChildren(...Array.from(ids, id => {
       const row = document.createElement('li');
@@ -102,7 +106,15 @@ function setup() {
     }));
   }
 
+  function clearFeedback() {
+    clearTimeout(feedbackTimer);
+    video.classList.remove('scan-success');
+  }
+
   function signal() {
+    clearFeedback();
+    video.classList.add('scan-success');
+    feedbackTimer = setTimeout(clearFeedback, 650);
     try {
       navigator.vibrate?.(45);
       if (audio?.state !== 'running') return;
@@ -119,6 +131,7 @@ function setup() {
   function stop() {
     generation += 1;
     clearTimeout(timer);
+    clearFeedback();
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
     opening = false;
